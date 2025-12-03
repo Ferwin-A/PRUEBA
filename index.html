@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel Térmico – TUVN</title>
+
+    <!-- Tailwind -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Iconos -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        body {
+            background: #0d0d0d;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        .card {
+            background: #1a1a1a;
+            border: 1px solid #2b2b2b;
+            border-radius: 14px;
+            padding: 20px;
+            box-shadow: 0 0 20px #000 inset;
+            transition: all .25s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0px 0px 25px rgba(255, 184, 77, 0.2);
+        }
+
+        .title {
+            color: #f7c873;
+            font-weight: bold;
+        }
+
+        .value-big {
+            font-size: 48px;
+            font-weight: 700;
+            color: #f2f2f2;
+        }
+
+        .glow-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .btn-main {
+            background: linear-gradient(135deg, #f7c873, #b88433);
+            padding: 14px 28px;
+            border-radius: 30px;
+            color: #000;
+            font-weight: bold;
+            box-shadow: 0px 0px 8px rgba(255, 193, 112, 0.7);
+            transition: all .25s;
+        }
+
+        .btn-main:hover {
+            transform: scale(1.05);
+            box-shadow: 0px 0px 20px rgba(255, 193, 112, 0.8);
+        }
+
+        .label-small {
+            color: #777;
+            font-size: 14px;
+        }
+    </style>
+</head>
+
+<body class="min-h-screen">
+
+    <!-- HEADER -->
+    <header class="w-full p-6 border-b border-[#262626] flex items-center justify-between">
+        <div class="flex items-center gap-3">
+            <i data-lucide="gauge" class="text-[#f7c873] w-8 h-8"></i>
+            <h1 class="text-2xl font-bold text-white tracking-wide">Panel Térmico – TUVN</h1>
+        </div>
+
+        <div class="flex items-center gap-3 bg-[#161616] px-4 py-2 rounded-xl border border-[#2c2c2c]">
+            <div id="connDot" class="glow-dot bg-red-500"></div>
+            <span id="statusText" class="text-sm text-[#888]">Desconectado</span>
+        </div>
+    </header>
+
+    <!-- CONTENIDO -->
+    <main class="p-8">
+
+        <!-- GRID SENSORES -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+
+            <!-- SENSOR 1 -->
+            <div class="card">
+                <h3 class="title mb-2">Sensor 1</h3>
+                <div id="val1" class="value-big">--</div>
+                <p class="label-small">Temperatura (°C)</p>
+            </div>
+
+            <!-- SENSOR 2 -->
+            <div class="card">
+                <h3 class="title mb-2">Sensor 2</h3>
+                <div id="val2" class="value-big">--</div>
+                <p class="label-small">Temperatura (°C)</p>
+            </div>
+
+            <!-- SENSOR 3 -->
+            <div class="card">
+                <h3 class="title mb-2">Sensor 3</h3>
+                <div id="val3" class="value-big">--</div>
+                <p class="label-small">Temperatura (°C)</p>
+            </div>
+
+            <!-- SENSOR 4 -->
+            <div class="card">
+                <h3 class="title mb-2">Sensor 4</h3>
+                <div id="val4" class="value-big">--</div>
+                <p class="label-small">Temperatura (°C)</p>
+            </div>
+        </div>
+
+        <!-- PROMEDIO Y ESTADO DE CARGAS -->
+        <div class="mt-10 grid grid-cols-1 md:grid-cols-3 gap-6">
+
+            <!-- PROMEDIO -->
+            <div class="card">
+                <h3 class="title mb-2">Promedio</h3>
+                <div id="promedio" class="value-big">--</div>
+                <p class="label-small">Temperatura promedio (°C)</p>
+            </div>
+
+            <!-- VENTILADOR -->
+            <div class="card">
+                <h3 class="title mb-2 flex items-center justify-between">
+                    Ventilador 
+                    <i data-lucide="wind" class="text-[#f7c873]"></i>
+                </h3>
+                <div class="value-big" id="fanState">OFF</div>
+            </div>
+
+            <!-- CALEFACCIÓN -->
+            <div class="card">
+                <h3 class="title mb-2 flex items-center justify-between">
+                    Calefacción 
+                    <i data-lucide="flame" class="text-[#f7c873]"></i>
+                </h3>
+                <div class="value-big" id="heatState">OFF</div>
+            </div>
+
+        </div>
+
+        <!-- BOTÓN CONECTAR -->
+        <div class="w-full flex justify-center mt-12">
+            <button id="connectBtn" class="btn-main" onclick="toggleConnection()">
+                <i data-lucide="bluetooth" class="inline w-5 h-5"></i>
+                Conectar vía BLE
+            </button>
+        </div>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="text-center text-[#555] py-6 text-xs border-t border-[#262626]">
+        © 2025 TUVN – Sistema de Monitoreo Térmico
+    </footer>
+
+    <!-- JS (MISMO CÓDIGO DE LÓGICA BLE QUE YA USAS) -->
+    <script>
+        lucide.createIcons();
+
+        const serviceUuid = "4fafc201-1fb5-459e-8fcc-c5c9c331914b";
+        const characteristicUuid = "beb5483e-36e1-4688-b7f5-ea07361b26a8";
+
+        let bluetoothDevice;
+        let bleCharacteristic;
+
+        function $(id) { return document.getElementById(id); }
+
+        async function toggleConnection() {
+            if (bluetoothDevice && bluetoothDevice.gatt.connected) disconnect();
+            else connect();
+        }
+
+        async function connect() {
+            try {
+                $("connectBtn").innerText = "Conectando...";
+
+                bluetoothDevice = await navigator.bluetooth.requestDevice({
+                    filters: [{ name: "TUVN_Termometros" }],
+                    optionalServices: [serviceUuid]
+                });
+
+                const server = await bluetoothDevice.gatt.connect();
+                const service = await server.getPrimaryService(serviceUuid);
+                bleCharacteristic = await service.getCharacteristic(characteristicUuid);
+                await bleCharacteristic.startNotifications();
+
+                bleCharacteristic.addEventListener("characteristicvaluechanged", handleData);
+
+                $("connDot").style.background = "#2bff88";
+                $("statusText").innerText = "Conectado";
+                $("connectBtn").innerText = "Desconectar";
+
+            } catch (e) {
+                console.log(e);
+                $("connectBtn").innerText = "Conectar vía BLE";
+            }
+        }
+
+        function disconnect() {
+            if (bluetoothDevice) bluetoothDevice.gatt.disconnect();
+            $("connDot").style.background = "red";
+            $("statusText").innerText = "Desconectado";
+            $("connectBtn").innerText = "Conectar vía BLE";
+        }
+
+        function handleData(ev) {
+            const txt = new TextDecoder().decode(ev.target.value);
+
+            try {
+                const d = JSON.parse(txt);
+
+                $("val1").innerText = d.s1 ?? "--";
+                $("val2").innerText = d.s2 ?? "--";
+                $("val3").innerText = d.s3 ?? "--";
+                $("val4").innerText = d.s4 ?? "--";
+
+                $("promedio").innerText = d.prom ?? "--";
+
+                $("fanState").innerText = d.fan ? "ON" : "OFF";
+                $("heatState").innerText = d.heat ? "ON" : "OFF";
+
+            } catch (e) {
+                console.log("Error JSON:", e);
+            }
+        }
+    </script>
+
+</body>
+</html>
